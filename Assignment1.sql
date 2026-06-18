@@ -229,3 +229,53 @@ from JoinAllTables
 where clientid = 1
 group by clientid, pharmacy_name, clientname, clientsurname, orderid, medicinename, address, price, quantity
 order by orderid asc ;
+
+
+with JoinAllTables as (
+    select
+        p.name AS pharmacy_name,
+        p.pharmacyid,
+        c.clientname,
+        c.clientsurname,
+        c.clientid,
+        o.OrderID,
+        m.medicinename,
+        oi.Quantity,
+        m.requires_prescription
+    FROM Orders o
+JOIN clients c ON o.clientid = c.clientid
+JOIN Pharmacies p ON o.pharmacyid = p.pharmacyid
+JOIN Order_Items oi ON o.orderid = oi.orderid
+JOIN Medicines m ON oi.medicineid = m.medicineid
+)
+
+select
+    clientid,
+    Concat (clientname, ' ', clientsurname) as Client,
+    pharmacyid,
+    pharmacy_name,
+    medicinename,
+    requires_prescription ,
+    quantity,
+    SUM(quantity) AS total_prescription_packages,
+    orderid
+from JoinAllTables
+where requires_prescription = true
+group by clientid, pharmacyid, pharmacy_name, clientname, clientsurname, orderid, medicinename, quantity,requires_prescription
+
+UNION ALL
+
+select
+    clientid,
+    Concat (clientname, ' ', clientsurname) as Client,
+    pharmacyid,
+    pharmacy_name,
+    medicinename,
+    requires_prescription ,
+    quantity,
+    SUM(quantity) AS total_prescription_packages,
+    orderid
+from JoinAllTables
+where requires_prescription = false
+group by clientid, pharmacyid, pharmacy_name, clientname, clientsurname, orderid, medicinename, quantity, requires_prescription
+order by orderid asc;
